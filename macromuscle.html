@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MacroMuscle</title>
+<meta name="claude:search" content="A prototype Indian diet and fitness planner. Enter body details to get estimated calorie and macro targets, a veg, egg or non-veg meal chart, a gym or home workout, a daily meal tracker and a monthly check-in.">
+<style>
+:root{--bg:#eef1ee;--card:#fff;--ink:#17261f;--dim:#57685f;--line:#cdd6d0;--leaf:#1f6b4a;--on:#fff;--haldi:#d99a0b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101814;--card:#18231d;--ink:#e8efe9;--dim:#9db0a5;--line:#304238;--leaf:#6cc79a;--on:#0d1a13;--haldi:#f0b93a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101814;--card:#18231d;--ink:#e8efe9;--dim:#9db0a5;--line:#304238;--leaf:#6cc79a;--on:#0d1a13;--haldi:#f0b93a}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px}
+h1{font:700 2rem/1.1 Georgia,serif;margin:0 0 4px}h2{font:700 1.2rem Georgia,serif;margin:24px 0 8px}
+p{margin:6px 0}small,.dim{color:var(--dim)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.85rem;color:var(--dim)}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
+input[type=checkbox]{width:auto;margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:12px}
+button{background:var(--leaf);color:var(--on);border:0;border-radius:24px;padding:11px 20px;font:600 1rem system-ui;cursor:pointer;margin-top:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+progress{width:100%;height:10px;accent-color:var(--leaf)}
+#plate{width:170px;height:170px;border-radius:50%;margin:14px auto;display:grid;place-items:center;border:6px solid var(--line)}
+#plate div{width:128px;height:128px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center}
+.warn{border-left:4px solid var(--haldi)}
+.tabs{display:flex;gap:8px}.tabs button{margin:0;background:var(--card);color:var(--ink);border:1px solid var(--line)}.tabs button[aria-pressed=true]{background:var(--leaf);color:var(--on)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}.cell{position:relative;height:48px;border:1px solid var(--line);border-radius:6px;overflow:hidden;text-align:center;font-size:.75rem}.cell i{position:absolute;bottom:0;left:0;right:0;background:var(--haldi);opacity:.35}.cell span{position:relative}
+table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:4px}td:first-child,th:first-child{text-align:left}
+</style></head><body><main>
+<h1>MacroMuscle</h1>
+<p class="dim">Your plate and your training, planned around Indian food. Prototype: estimates only, not medical advice.</p>
+<form id="f">
+<h2>About you</h2><div class="grid">
+<label>Name<input name="name" required></label><label>Phone<input name="phone" type="tel"></label>
+<label>Email<input name="email" type="email"></label><label>Age<input name="age" type="number" min="10" max="90" required></label>
+<label>Sex (for formulas)<select name="sex"><option value="m">Male</option><option value="f">Female</option></select></label>
+<label>Measure in<select name="unit"><option value="cm">Centimetres</option><option value="in">Inches (5 ft 7 in = 67)</option></select></label>
+<label>Height, <span class="u">cm</span><input name="h" type="number" min="120" max="230" required></label>
+<label>Weight, kg<input name="w" type="number" min="30" max="250" step="0.1" required></label>
+<label>Neck, <span class="u">cm</span><input name="neck" type="number" min="20" max="70" required></label>
+<label>Waist at navel, <span class="u">cm</span><input name="waist" type="number" min="45" max="200" required></label>
+<label>Hip, <span class="u">cm</span> (women)<input name="hip" type="number" min="60" max="200"></label>
+<label>Chest, <span class="u">cm</span><input name="chest" type="number"></label></div>
+<h2>Food and training</h2><div class="grid">
+<label>Diet<select name="diet"><option value="0">Vegetarian</option><option value="1">Veg + egg</option><option value="2">Non-veg</option></select></label>
+<label>Goal<select name="goal"><option value="lean">Get lean</option><option value="muscle">Build muscle</option><option value="gain">Gain weight</option></select></label>
+<label>Train at<select name="place"><option value="home">Home</option><option value="gym">Gym</option></select></label>
+<label>Workout time<input name="time" type="time" value="18:00"></label>
+<label>Days a week<select name="days"><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>Level<select name="level"><option value="beg">Beginner (under 6 months)</option><option value="int">Intermediate (6 months to 2 years)</option><option value="adv">Advanced (over 2 years)</option></select></label></div>
+<p>Allergies</p><div class="chips" id="al"></div>
+<p><label><input type="checkbox" name="med">I am pregnant or breastfeeding, have a medical condition (diabetes, thyroid, kidney, heart, PCOS etc.), a history of an eating disorder, or an allergy not listed</label></p>
+<button>Make my plan</button></form>
+<div id="out" aria-live="polite"></div>
+</main><script>
+const AL=['dairy','peanut','tree nuts','gluten','soy','egg','fish'];
+al.innerHTML=AL.map(a=>`<label><input type="checkbox" value="${a}">${a}</label>`).join('');
+// [name, protein, carbs, fat, fibre, min diet, allergens] per serving, approximate
+const F={
+poha:['Vegetable poha (1 bowl)',5,45,8,3,0,[]],oats:['Oats with milk (1 bowl)',12,40,8,5,0,['dairy','gluten']],
+chilla:['Moong dal chilla (2)',14,30,7,6,0,[]],eggs:['Boiled eggs (2)',12,1,10,0,1,['egg']],
+roti:['Roti (2)',6,36,2,5,0,['gluten']],rice:['Cooked rice (1 bowl)',4,45,0,1,0,[]],
+dal:['Dal (1 bowl)',9,20,4,5,0,[]],rajma:['Rajma (1 bowl)',10,27,5,8,0,[]],
+sabzi:['Mixed sabzi (1 bowl)',3,12,7,5,0,[]],curd:['Curd (1 bowl)',5,7,5,0,0,['dairy']],
+paneer:['Paneer (100 g)',18,4,21,0,0,['dairy']],soya:['Soya chunk curry (30 g dry)',16,13,6,5,0,['soy']],
+chicken:['Chicken curry (120 g meat)',28,5,10,1,2,[]],fish:['Fish curry (120 g fish)',24,5,9,1,2,['fish']],
+chana:['Roasted chana (40 g)',8,23,2,6,0,[]],fruit:['Seasonal fruit (1)',1,25,0,3,0,[]],
+nuts:['Peanuts (25 g)',7,4,12,2,0,['peanut']],sprout:['Sprout salad (1 bowl)',9,20,1,6,0,[]]};
+const MEALS=[['Breakfast',.25,[['eggs','chilla'],['poha','oats'],['fruit']]],
+['Lunch',.35,[['chicken','rajma'],['roti','rice'],['sabzi'],['curd','sprout']]],
+['Snack',.15,[['chana','sprout'],['fruit','nuts']]],
+['Dinner',.25,[['fish','paneer','soya','dal'],['roti','rice'],['sabzi'],['dal']]]];
+// each movement: beginner|intermediate|advanced
+const X={home:{sq:'Bodyweight squat|Tempo squat|Pistol squat to a box',hi:'Glute bridge|Single-leg glute bridge|Single-leg backpack Romanian deadlift',lu:'Reverse lunge|Bulgarian split squat|Deficit Bulgarian split squat',ca:'Calf raise|Single-leg calf raise|Paused single-leg calf raise',pu:'Incline push-up|Push-up|Decline push-up',oh:'Wall slide|Pike push-up|Elevated pike push-up',ro:'Backpack row|One-arm backpack row|Paused one-arm backpack row',pd:'Towel pull-apart|Band pulldown|Pull-up (needs a bar)',ar:'Backpack curl|Bench dip|Close-grip push-up',co:'Dead bug|Plank|Hollow hold'},
+gym:{sq:'Goblet squat|Barbell squat|Paused barbell squat',hi:'Dumbbell Romanian deadlift|Barbell Romanian deadlift|Deadlift',lu:'Split squat|Walking lunge|Bulgarian split squat',ca:'Seated calf raise|Standing calf raise|Paused standing calf raise',pu:'Machine chest press|Dumbbell bench press|Barbell bench press',oh:'Machine shoulder press|Dumbbell shoulder press|Barbell overhead press',ro:'Seated cable row|Chest-supported row|Barbell row',pd:'Lat pulldown|Assisted pull-up|Weighted pull-up',ar:'Cable pushdown|Dumbbell curl and pushdown|Barbell curl and dips',co:'Plank|Cable crunch|Hanging leg raise'}};
+const DAY={Lower:'sq hi lu ca co',Upper:'pu ro oh pd ar',Full:'sq pu ro hi co',Push:'pu oh ar co',Pull:'pd ro hi ar',Legs:'sq lu hi ca'};
+const SPLIT={3:'Lower Upper Full',4:'Upper Lower Upper Lower',5:'Upper Lower Push Pull Legs',6:'Push Pull Legs Push Pull Legs'};
+function workout(u){const d=u.days||3,l=['beg','int','adv'].indexOf(u.level||'beg');
+ return `<h2>${d}-day workout at ${esc(u.time)}</h2>`+(l===0&&d>4?'<div class="box warn">Six or five days is a lot for a beginner. Keep sets easy, or choose 3 to 4 days if soreness lasts.</div>':'')+SPLIT[d].split(' ').map((t,i)=>`<div class="box"><b>Day ${i+1}, ${t.toLowerCase()}</b><p>${DAY[t].split(' ').map(k=>X[u.place][k].split('|')[l]).join(', ')}</p><small>${['2 sets of 10 to 12, 3 reps left in reserve','3 sets of 8 to 12, 2 reps left in reserve','4 sets of 6 to 12, 1 to 2 reps left in reserve'][l]}. Timed holds: 20 to 40 s.</small></div>`).join('')+`<p class="dim">${7-d} rest day${7-d>1?'s':''} a week.</p>`}
+const iso=d=>d.toLocaleDateString('en-CA');
+function tracker(P){const t=S.tab||'Day',now=new Date(),len={Day:1,Week:7,Month:now.getDate()}[t];
+ const rows=[...Array(len)].map((_,i)=>{const d=new Date(now);d.setDate(d.getDate()-len+1+i);return[d,(S.hist||{})[iso(d)]]});
+ const got=rows.filter(r=>r[1]),n=got.length,T=[...P.target,P.cal];
+ const sum=['Protein g','Carbs g','Fat g','Fibre g','Calories'].map((name,i)=>{const s=got.reduce((a,r)=>a+r[1][i],0);return `<tr><td>${name}</td><td>${s}</td><td>${n?Math.round(s/n):0}</td><td>${T[i]}</td></tr>`}).join('');
+ const cells=rows.map(([d,v])=>{const c=v?Math.round(v[4]/P.cal*100):0;return `<div class="cell"><i style="height:${Math.min(c,100)}%"></i><span>${d.getDate()}<br>${v?c+'%':'-'}</span></div>`}).join('');
+ return `<h2>Nutrient tracker</h2><div class="tabs">${['Day','Week','Month'].map(x=>`<button type="button" data-t="${x}" aria-pressed="${x===t}">${x}</button>`).join('')}</div><p>${n} of ${len} day${len>1?'s':''} logged${t==='Week'?' in the last 7':t==='Month'?' this month':''}.</p>${t==='Day'?'':`<div class="cal">${cells}</div>`}<div class="box" style="overflow-x:auto"><table><tr><th>Nutrient</th><th>Total</th><th>Daily avg</th><th>Target</th></tr>${sum}</table></div>`}
+const LIM={h:[120,230],neck:[20,70],waist:[45,200],hip:[60,200],chest:[40,200]};
+const lim=(k,un)=>LIM[k].map(v=>un==='in'?+(v/2.54).toFixed(1):v);
+let prev='cm';
+function setUnit(){const un=f.unit.value;f.querySelectorAll('.u').forEach(s=>s.textContent=un);
+ Object.keys(LIM).forEach(k=>{const el=f[k];el.step='any';if(el.value&&un!==prev)el.value=+(un==='in'?el.value/2.54:el.value*2.54).toFixed(1);[el.min,el.max]=lim(k,un)});prev=un}
+f.unit.onchange=setUnit;setUnit();
+const KEY='thali1';let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const kc=m=>4*m[0]+4*m[1]+9*m[2];
+
+function build(u){
+ const m=u.sex==='m',bmi=u.w/(u.h/100)**2;
+ if(u.age<18||u.med)return{stop:'This plan needs a qualified dietitian or doctor to prepare it, so the app will not generate one.'};
+ if(bmi<18.5&&u.goal==='lean')return{stop:'Your BMI is below 18.5, so a fat-loss plan is not suitable. Choose weight gain or see a dietitian.'};
+ const bmr=10*u.w+6.25*u.h-5*u.age+(m?5:-161);
+ const cal=Math.max(m?1500:1200,Math.round(bmr*({4:1.5,5:1.55,6:1.6}[u.days]||1.45)+{lean:-400,muscle:200,gain:350}[u.goal]+(u.adj||0)));
+ const x=m?u.waist-u.neck:u.waist+u.hip-u.neck;
+ let bf=x>0&&(m||u.hip)?495/(m?1.0324-.19077*Math.log10(x)+.15456*Math.log10(u.h):1.29579-.35004*Math.log10(x)+.221*Math.log10(u.h))-450:0;
+ // above BMI 25, base protein on the weight at BMI 25
+ const p=Math.round(Math.min(u.w,25*(u.h/100)**2)*({int:1.6,adv:1.8}[u.level]||1.4)),f=Math.round(cal*.27/9);
+ const target=[p,Math.round((cal-4*p-9*f)/4),f,30];
+ const ok=k=>F[k][5]<=u.diet&&!F[k][6].some(a=>u.allergy.includes(a));
+ const day=new Date().getDay();
+ const meals=MEALS.map(([name,share,slots])=>{
+  const items=slots.map((s,i)=>{const o=s.filter(ok);return o.length?o[(day+i)%o.length]:null}).filter(Boolean);
+  const base=items.reduce((t,k)=>t+kc(F[k].slice(1,5)),0);
+  const q=Math.max(.5,Math.round(cal*share/base*4)/4);
+  return{name,q,items:items.map(k=>F[k][0]),n:[1,2,3,4].map(i=>Math.round(items.reduce((t,k)=>t+F[k][i],0)*q))};
+ });
+ return{cal,bmi:bmi.toFixed(1),bf:bf>3&&bf<60?bf.toFixed(0):null,target,meals};
+}
+
+function show(){
+ const u=S.u,P=build(u),today=new Date().toLocaleDateString('en-CA');
+ if(P.stop){out.innerHTML=`<div class="box warn">${P.stop}</div>`;return}
+ const done=S.log[today]||[];
+ const eaten=[0,1,2,3].map(i=>P.meals.reduce((t,m,j)=>t+(done.includes(j)?m.n[i]:0),0));
+ const plan=P.meals.reduce((t,m)=>t+m.n[0],0);
+ const pct=Math.min(100,Math.round(kc(eaten)/P.cal*100));
+ out.innerHTML=`<h2>${esc(u.name)}, here is today</h2>
+<p>About ${P.cal} kcal a day. BMI ${P.bmi}${P.bf?`, estimated body fat ${P.bf}%`:''}.</p>
+<div id="plate" style="background:conic-gradient(var(--haldi) ${pct}%,var(--line) 0)"><div><span><b style="font-size:1.8rem">${pct}%</b><br><small>${kc(eaten)} kcal eaten</small></span></div></div>
+${['Protein','Carbs','Fat','Fibre'].map((n,i)=>`<p>${n}: ${eaten[i]} of ${P.target[i]} g<progress max="${P.target[i]}" value="${eaten[i]}"></progress></p>`).join('')}
+${tracker(P)}<h2>Diet chart</h2>${P.meals.map((m,j)=>`<div class="box"><label><input type="checkbox" data-m="${j}" ${done.includes(j)?'checked':''}><b>${m.name}</b>, ${m.q}× portion</label><p>${m.items.join(', ')}</p><small>Protein ${m.n[0]} g, carbs ${m.n[1]} g, fat ${m.n[2]} g, fibre ${m.n[3]} g</small></div>`).join('')}
+${plan<P.target[0]*.9?`<div class="box warn">This chart gives ${plan} g protein against a ${P.target[0]} g target. A dietitian should adjust it.</div>`:''}
+${workout(u)}<p class="dim">Stop if you feel pain.</p>
+<h2>Monthly check-in</h2><form id="c"><div class="grid"><label>Weight now, kg<input name="w" type="number" step="0.1" min="30" max="250" required></label><label>Waist now, ${u.unit||'cm'}<input name="waist" type="number" step="any" min="${lim('waist',u.unit)[0]}" max="${lim('waist',u.unit)[1]}" required></label><label>Days you followed the plan, out of 30<input name="d" type="number" min="0" max="30" required></label></div><button>Update my plan</button></form><p>${S.note||''}</p>`;
+ out.querySelectorAll('[data-m]').forEach(b=>b.onchange=()=>{const j=+b.dataset.m;const d=b.checked?[...done,j]:done.filter(x=>x!==j);S.log[today]=d;S.hist=S.hist||{};
+  const e=[0,1,2,3].map(i=>d.reduce((t,k)=>t+P.meals[k].n[i],0));if(d.length)S.hist[today]=[...e,kc(e)];else delete S.hist[today];save();show()});
+ out.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;save();show()});
+ c.onsubmit=e=>{e.preventDefault();const n=Object.fromEntries(new FormData(c)),change=n.w-u.w;let a=0;
+  if(n.d>=21){if(u.goal==='lean'&&change>-.5)a=-150;if(u.goal==='lean'&&change<-.04*u.w)a=150;if(u.goal!=='lean'&&change<.3)a=150}
+  u.adj=Math.max(-300,Math.min(450,(u.adj||0)+a));u.w=+n.w;u.waist=n.waist*(u.unit==='in'?2.54:1);
+  S.note=n.d<21?'Targets kept steady. Aim to follow the plan on 21 or more days before changing calories.':a?`Calories adjusted by ${a>0?'+':''}${a} a day.`:'On track, no calorie adjustment.';save();show()};
+}
+f.onsubmit=e=>{e.preventDefault();const u=Object.fromEntries(new FormData(f));
+ ['age','h','w','neck','waist','hip','diet','days'].forEach(k=>u[k]=+u[k]||0);
+ if(u.unit==='in')Object.keys(LIM).forEach(k=>u[k]*=2.54);u.med=!!u.med;u.allergy=[...al.querySelectorAll(':checked')].map(x=>x.value);
+ S={u,log:S&&S.log||{},hist:S&&S.hist||{}};save();show();out.scrollIntoView()};
+if(S&&S.u)show();
+</script></body></html>
